@@ -6,21 +6,24 @@ const logger = createLogger('MongoDB', SPORT)
 
 const client = new MongoClient(URI);
 
-export async function fetchCollection(db_name: string, collection_name: string) {
-    let data: WithId<Document>[]  | null = null
+/**
+ * Fetches every document of a collection.
+ * Throws on failure so callers (and FlagsManager.runOnce) see the error
+ * instead of treating an empty result as success.
+ */
+export async function fetchCollection(db_name: string, collection_name: string): Promise<WithId<Document>[]> {
     try {
         await client.connect();
         const db = client.db(db_name);
         const collection = db.collection(collection_name);
-        data = await collection.find({}).toArray();
-        logger.info(`Fetched ${data.length} documents`)
+        const data = await collection.find({}).toArray();
+        logger.info(`Fetched ${data.length} documents from ${db_name}.${collection_name}`)
+        return data
     } catch (err: any) {
-        logger.error(`General error: ${err.message}, ${err}`);
-        logger.error(`password provided is ${process.env.DB_PASSWORD}`)
-        logger.error(`URI is ${URI}`)
+        // Never log credentials or the connection string here.
+        logger.error(`Failed to fetch ${db_name}.${collection_name}: ${err?.message ?? err}`);
+        throw err;
     } finally {
         await client.close();
     }
-
-    return data
-}   
+}
