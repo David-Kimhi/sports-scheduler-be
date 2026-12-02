@@ -1,5 +1,7 @@
 services:
   api:
+    # Images are built off-server (locally / CI) and loaded on the VPS; never build on the VPS.
+    image: sports-scheduler-be-api:latest
     build:
       context: .
       dockerfile: Dockerfile.server
@@ -8,6 +10,7 @@ services:
     expose:
       - "3000"
     restart: unless-stopped
+    init: true
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:3000/health || wget -qO- http://localhost:3000/health >/dev/null || (nc -z localhost 3000)"]
       interval: 30s
@@ -16,6 +19,7 @@ services:
       start_period: 25s
 
   web:
+    image: sports-scheduler-be-web:latest
     build:
       context: ../sports-scheduler-web
       dockerfile: Dockerfile
@@ -38,8 +42,9 @@ services:
     depends_on:
       - api
     restart: unless-stopped
+    init: true
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- --header='Host: sport-scheduler.com' http://127.0.0.1/ >/dev/null || wget -qO- --no-check-certificate --header='Host: sport-scheduler.com' https://127.0.0.1/ >/dev/null || (nc -z 127.0.0.1 80)"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:2019/config/ >/dev/null"]
       interval: 30s
       timeout: 5s
       retries: 5
@@ -60,8 +65,9 @@ services:
       VITE_FOOTBALL_ENDPOINT: /football
 
   scraper:
-    image: scheduler-scraper:latest          # or 
-    build: { context: ., dockerfile: Dockerfile.scraper }
+    # Same image as the api; only the entrypoint differs.
+    image: sports-scheduler-be-api:latest
+    command: ["node", "dist/scrape.js"]
     env_file:
       - ./.env
     volumes:
