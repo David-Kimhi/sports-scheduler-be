@@ -60,14 +60,22 @@ export class Team extends BaseModel {
       const idPath = this.teamDocMap.id;           // 'team.id'
       const seasonPath = this.teamDocMap.season;   // 'team.season'
       const logoPath = this.teamDocMap.logo;       // 'team.logo'
-      const fetchedAtPath = this.teamDocMap.injestion_info + '.fetched_at'; // 'injestion_info.fetched_at'
-    
       const pipeline = [
         { $match: { [logoPath]: { $type: 'string', $ne: '' } } },
+        // Project only the fields we need before sorting: sorting whole documents
+        // exceeded Atlas's 32MB in-memory sort limit.
+        { $project: {
+            _id: 1,
+            id: `$${idPath}`,
+            season: `$${seasonPath}`,
+            logo: `$${logoPath}`,
+            // the writer stores `ingestion_info`; older docs may use `injestion_info`
+            fetchedAt: { $ifNull: ['$ingestion_info.fetched_at', '$injestion_info.fetched_at'] },
+        } },
         // Ensure latest season wins; within that season, latest fetched_at wins
-        { $sort: { [idPath]: 1, [seasonPath]: -1, [fetchedAtPath]: -1, _id: -1 } },
-        { $group: { _id: `$${idPath}`, doc: { $first: '$$ROOT' } } },
-        { $project: { _id: 0, id: `$doc.${idPath}`, logo: `$doc.${logoPath}` } },
+        { $sort: { id: 1, season: -1, fetchedAt: -1, _id: -1 } },
+        { $group: { _id: '$id', logo: { $first: '$logo' } } },
+        { $project: { _id: 0, id: '$_id', logo: 1 } },
       ];
     
       return this.collection.aggregate<Pick<TeamData, 'id' | 'logo'>>(pipeline as any).toArray();
