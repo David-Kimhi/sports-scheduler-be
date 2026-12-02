@@ -51,13 +51,18 @@ export function wrapperWrite<T extends Document>(
   return async function (...args: any[]): Promise<any> {
     const collection = db.collection<T>(collectionName);
 
-    return limitWrites( () => fn(collection, ...args).then(
-        results => logWriteResult(results)
-      ).catch(
-        err => logger.error(`Write error:`, err)
-      )
-    )
-    };
+    return limitWrites(async () => {
+      try {
+        const results = await fn(collection, ...args);
+        logWriteResult(results);
+        return results;
+      } catch (err: any) {
+        logger.error(`Write error on ${collectionName}: ${err?.message ?? err}`);
+        // Rethrow so the calling scraper step is not marked as done.
+        throw err;
+      }
+    });
+  };
 }
 
 /**

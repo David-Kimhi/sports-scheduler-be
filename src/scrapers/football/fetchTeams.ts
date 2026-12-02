@@ -36,6 +36,7 @@ async function handleLeague(league: any, db: Db, year: number) {
     teams = await fetchSportData(SPORT, dimention, params);
   } catch (err: any) {
     logger.error(`Error while fetching teams for League ID ${league.league.id} | League Name ${league.league.name}`);
+    throw err;
   } finally {
     logger.info(`League ID ${league.league.id} | League Name ${league.league.name} | Season ${year} | Fetched ${teams.length} teams.`);
   }
@@ -64,19 +65,27 @@ export async function fetchAndStoreTeams(db: Db) {
     return;
   }
 
+  let failed = 0;
+
   for (const league of leagues) {
 
     const yearsToFetch = IS_FREE_PLAN ? FREE_YEARS_FOOTBALL : [await fetchCurrentSeason(league)]
 
     for (const year of yearsToFetch) {
-      await flagsManager.runOnce(
+      if (year < 0) continue; // no current season known for this league
+      const ok = await flagsManager.runOnce(
         `fetchTeamsLeague_${league.league.id}_${year}`,
         () => handleLeague(league, db, year)
       )
+      if (!ok) failed++;
     }
-    
+
   } // end of for (leagues)
 
+  // Keep the parent "fetchTeams" step open so failed leagues are retried.
+  if (failed > 0) {
+    throw new Error(`${failed} league/season team fetches failed`);
+  }
 }
 
 export async function cleanTeams() {

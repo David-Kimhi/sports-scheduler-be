@@ -37,20 +37,36 @@ export class FlagsManager {
     }
   }
 
+  /** Number of steps that failed in this process (all FlagsManager instances). */
+  static failures = 0;
+
+  /**
+   * Runs `fn` unless its flag is already true. The flag is set to true only
+   * when `fn` resolves; on failure the error is logged, the flag stays false
+   * (so the next run retries it) and `false` is returned.
+   */
   async runOnce<T extends any[]>(
     flagName: string,
     fn: (...args: T) => Promise<void>,
     ...args: T
-  ) {
+  ): Promise<boolean> {
     let flag = this.get(flagName);
     if (flag === undefined) {
       this.set(flagName, false);
       flag = false;
     }
 
-    if (!flag) {
+    if (flag) return true;
+
+    try {
       await fn(...args);
-      this.set(flagName, true);
+    } catch (err: any) {
+      FlagsManager.failures++;
+      console.error(`[flags] step "${flagName}" failed, will retry next run: ${err?.message ?? err}`);
+      return false;
     }
+
+    this.set(flagName, true);
+    return true;
   }
 }
