@@ -1,67 +1,24 @@
-import axios from 'axios';
+import { sportsApi } from '../infra/sportsApi.js';
 import { createLogger } from './logger.service.js';
 
-
-const cwd = process.cwd()
 const logger = createLogger('API-FETCHER', 'APP');
 
-const API_KEYS: Record<string, string> = {
-  football: process.env.APIFOOTBALL_API_KEY!
-};
-
-function getAPIHostKey(sport: string): [string, string] {
-    const host = `v3.${sport.toLowerCase()}.api-sports.io`;
-    const key = API_KEYS[sport.toLowerCase()];
-    if (!key) {
-        throw new Error(`No API key defined for sport: ${sport}`);
-    }
-    return [host, key]
-}
-
+/**
+ * Fetches one endpoint from api-sports.io (rate-limited by the shared client).
+ * Throws QuotaExceededError when the daily quota is used up; the scraper stops
+ * on that instead of the old process.exit(1).
+ */
 export async function fetchSportData(
   sport: string,
   endpoint: string,
   params?: Record<string | number, string | number>
 ) {
-  const [host, key] = getAPIHostKey(sport);
-
-  const url = `https://${host}/${endpoint}`;
-  const config = {
-    method: 'get' as const,
-    url: url,
-    headers: {
-      'x-rapidapi-key': key,
-      'x-rapidapi-host': host
-    },
-    params: params 
-  };
-
   try {
-    const response = await axios(config);
-  
-    // check if the API returned an error
-    const errors = response?.data?.errors || {};
-
-    if (Object.keys(errors).length > 0) {
-      if (errors.requests?.includes("request limit")) {
-        logger.error("❌ API limit reached. Exiting...");
-        process.exit(1); // immediately terminate the app
-      }
-
-      // otherwise throw 
-      throw new Error(`(API error) ${JSON.stringify(errors)}`);
-    }
-  
-
-    logger.info(`Fetched ${response.data.response.length} records`)
-  
-    return response.data.response;
-  
+    const data = await sportsApi.get(sport, endpoint, params as Record<string, string | number>);
+    logger.info(`Fetched ${data.length} records`);
+    return data;
   } catch (err: any) {
-    logger.error(`Error fetching ${endpoint}: ${err.response?.data || err.message}`);
+    logger.error(`Error fetching ${endpoint}: ${err?.message ?? err}`);
     throw err;
   }
 }
-
-  
-  

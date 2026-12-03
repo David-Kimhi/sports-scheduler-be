@@ -1,6 +1,6 @@
 import { GAMES_COLL_NAME, SCRAPER_MODULE, SPORT, TEAMS_COLL_NAME } from "../config/index.js";
 import { Game, Team } from "../models/index.js";
-import { closeMongoDb } from "../services/mongodb_conn.service.js";
+import { closeMongo } from "../infra/mongo.js";
 
 await Game.init(SPORT, GAMES_COLL_NAME, SCRAPER_MODULE)
 await Game.collection.createIndex({
@@ -23,6 +23,6 @@ await Game.collection.createIndex({
     "fixture.date": 1
   });
 
-  await closeMongoDb(SPORT, SCRAPER_MODULE)
+  await closeMongo()
 
 

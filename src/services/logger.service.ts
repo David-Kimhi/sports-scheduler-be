@@ -2,6 +2,7 @@ import winston, { Logger } from 'winston';
 import path from 'path';
 import fs from 'fs';
 import { BASE_PATH, YYYY_MM_DD} from '../config/index.js';
+import { config } from '../infra/config.js';
 
 /**
  * Creates a winston logger with the given name.
@@ -19,7 +20,7 @@ export function createLogger(module: string, sport: string): Logger {
     const logFilePath = path.join(logDir, `${loggerName}.log`);
 
     const logger = winston.createLogger({
-        level: process.env.LOG_LEVEL || 'info',
+        level: config.LOG_LEVEL,
             format: winston.format.combine(
             winston.format.label({ label: loggerName }),
             winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),

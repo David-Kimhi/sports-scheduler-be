@@ -7,7 +7,7 @@ import {
   SPORT, API_MODULE,
   COUNTRIES_COLL_NAME, GAMES_COLL_NAME, TEAMS_COLL_NAME, LEAGUES_COLL_NAME
 } from '../config/index.js';
-import { getMongoDb } from '../services/index.js';
+import { getDb } from '../infra/mongo.js';
 import { incrementPopularity } from '../models/SearchPopularity.js';
 import { sortByPopularityInMemory } from '../utils/sortByPopularity.js';
 import { sendOk } from '../utils/response.js';
@@ -39,7 +39,7 @@ const COLLECTIONS = [Game, Country, League, Team];
 export async function search(req: Request, res: Response): Promise<void> {
   const { word, field, limit, country, league, team, games } = req.validated as SearchQuery;
 
-  const db = await getMongoDb(SPORT, API_MODULE);
+  const db = await getDb(SPORT);
 
   const collectionsToSearch = games
     ? COLLECTIONS

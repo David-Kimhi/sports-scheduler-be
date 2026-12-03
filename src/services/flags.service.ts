@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import path from 'path';
 import { BASE_PATH } from '../config/index.js';
+import { QuotaExceededError } from '../infra/sportsApi.js';
 
 export class FlagsManager {
   private flagFile: string;
@@ -61,6 +62,8 @@ export class FlagsManager {
     try {
       await fn(...args);
     } catch (err: any) {
+      // Out of API quota: every following step would fail too, so stop the run.
+      if (err instanceof QuotaExceededError) throw err;
       FlagsManager.failures++;
       console.error(`[flags] step "${flagName}" failed, will retry next run: ${err?.message ?? err}`);
       return false;

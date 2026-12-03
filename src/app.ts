@@ -14,8 +14,8 @@ export function createApp() {
   app.use(cors({
     origin: [
       `http://localhost:${LOCAL_PORT_FRONTEND}`,
-      'https://sports-scheduler.com',
-      'https://www.sports-scheduler.com'
+      'https://sport-scheduler.com',
+      'https://www.sport-scheduler.com'
     ],
     credentials: true,
     methods: ['GET', 'POST', 'OPTIONS'],

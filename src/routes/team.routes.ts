@@ -4,7 +4,8 @@ import { validate } from '../middleware/validate.js';
 import { getTeams, getTeamLogos } from '../controllers/teams.controller.js';
 
 const teamsQuerySchema = z.object({
-  season: z.coerce.number().optional().default(2023),
+  // Omitted = the latest season in the database (was hard-coded to 2023).
+  season: z.coerce.number().int().optional(),
 });
 
 const router = express.Router();

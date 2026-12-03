@@ -1,5 +1,5 @@
 import { Collection, ObjectId, type Document } from "mongodb";
-import { getMongoDb } from "../services/mongodb_conn.service.js";
+import { getDb } from "../infra/mongo.js";
 import type { BaseDocument } from "../interfaces/models.interface.js";
 import { API_MODULE } from "../config/api.js";
 
@@ -10,7 +10,7 @@ export class BaseModel {
       collectionName: string,
       appName: string = API_MODULE
     ): Promise<Collection<Document>> {
-      const db = await getMongoDb(dbName, appName);
+      const db = await getDb(dbName);
       return db.collection<Document>(collectionName);
     }
 

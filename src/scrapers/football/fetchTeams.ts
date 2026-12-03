@@ -7,7 +7,6 @@ import {
   , FlagsManager 
 } from '../../services/index.js';
 import { SPORT, FREE_YEARS_FOOTBALL, API_SOURCE_NAME, SCRAPER_MODULE, IS_FREE_PLAN, IS_PRO_PLAN, FREE_RPM, PRO_RPM, TEAMS_COLL_NAME, limitLeagues } from '../../config/index.js';
-import { delayForLimit } from '../../utils/index.js';
 import type { IntegerType } from 'mongodb';
 import { Db } from 'mongodb';
 import { fetchCurrentSeason } from './fetchLeagues.js';
@@ -23,7 +22,6 @@ const flagsManager = new FlagsManager()
 async function handleLeague(league: any, db: Db, year: number) {
   const wrapperUpsert = wrapperWrite(writeUpsert, db, dimention);
 
-  await delayForLimit();
 
   const params = {
     league: league.league.id,

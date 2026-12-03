@@ -1,6 +1,6 @@
 import { Schema, model } from "mongoose";
-import { getMongooseConnection } from "../services/index.js";
-import { ANALYTICS_DB, API_MODULE } from "../config/index.js";
+import { getMongooseDb } from "../infra/mongo.js";
+import { ANALYTICS_DB } from "../config/index.js";
 
 const SearchEventSchema = new Schema({
   ts: { type: Date, default: Date.now, expires: 60 * 60 * 24 * 30 }, // auto-delete after 30 days
@@ -29,5 +29,5 @@ const SearchEventSchema = new Schema({
   
 });
 
-const analyticsConn = await getMongooseConnection(ANALYTICS_DB, API_MODULE);
+const analyticsConn = await getMongooseDb(ANALYTICS_DB);
 export const SearchEvent = analyticsConn.model("SearchEvent", SearchEventSchema);

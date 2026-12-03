@@ -42,7 +42,17 @@ export class Team extends BaseModel {
         };
     }
 
-    public static async fetchAll(field = 'season', word: any = 2023) {
+    /** Most recent `team.season` stored, or the current year when the collection is empty. */
+    public static async latestSeason(): Promise<number> {
+        const [doc] = await this.collection
+            .find({}, { projection: { [this.teamDocMap.season]: 1 } })
+            .sort({ [this.teamDocMap.season]: -1 })
+            .limit(1)
+            .toArray();
+        return doc?.team?.season ?? new Date().getFullYear();
+    }
+
+    public static async fetchAll(field = 'season', word: any) {
         if (!this.collection) {
           throw new Error(`Collection not initialized for ${this.name}`);
         }

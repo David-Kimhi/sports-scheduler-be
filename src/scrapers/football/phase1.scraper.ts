@@ -1,5 +1,5 @@
 import * as s from './index.js';
-import { FlagsManager, getMongoDb} from '../../services/index.js';
+import { FlagsManager } from '../../services/index.js';
 import { IS_PRO_PLAN, SCRAPER_MODULE, SPORT } from '../../config/index.js';
 import type { Db } from 'mongodb';
 

@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { AppError } from '../utils/AppError.js';
+import { isMongoUnavailable } from '../infra/mongo.js';
 
 export function errorHandler(
   err: unknown,
@@ -15,6 +16,13 @@ export function errorHandler(
         ...(err.details !== undefined ? { details: err.details } : {})
       }
     });
+    return;
+  }
+
+  // Database unreachable: a temporary condition, not a bug in the request.
+  if (isMongoUnavailable(err)) {
+    console.error(`[${req.requestId ?? 'no-id'}] Database unavailable:`, (err as Error).message);
+    res.status(503).json({ error: { code: 'DB_UNAVAILABLE', message: 'Service temporarily unavailable' } });
     return;
   }
 

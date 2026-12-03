@@ -23,6 +23,8 @@
       "types": ["node"],
       "outDir": "dist"           // where compiled JS files go
     },
-    "include": ["**/*.ts"]        
+    "include": ["**/*.ts"],
+    // src/tests holds local, git-ignored scratch files; keep them out of the build.
+    "exclude": ["node_modules", "dist", "src/tests"]
 }
   

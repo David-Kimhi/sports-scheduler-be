@@ -1,5 +1,4 @@
 import { SPORT, FREE_YEARS_FOOTBALL, API_SOURCE_NAME, GAMES_COLL_NAME, SCRAPER_MODULE, IS_FREE_PLAN, FREE_RPM, IS_PRO_PLAN, PRO_RPM, limitLeagues } from '../../config/index.js';
-import { delayForLimit } from '../../utils/index.js';
 import { createLogger, FlagsManager, fetchSportData, migrateDateFields, wrapperWrite, writeUpsert, fetchCollection } from '../../services/index.js';
 import { Db } from 'mongodb';
 import { Game } from '../../models/index.js';
@@ -15,7 +14,6 @@ const flagsManager = new FlagsManager()
 async function handleLeague(league: any, db: Db, year: number) {
   const wrapperUpsert = wrapperWrite(writeUpsert, db, dimention);
 
-  await delayForLimit();
 
 
   const params = {
