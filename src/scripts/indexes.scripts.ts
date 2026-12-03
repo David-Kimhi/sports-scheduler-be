@@ -1,24 +1,23 @@
-import { GAMES_COLL_NAME, SCRAPER_MODULE, SPORT, TEAMS_COLL_NAME } from "../config/index.js";
-import { Game, Team } from "../models/index.js";
-import { closeMongo } from "../infra/mongo.js";
+import { GAMES_COLL_NAME, SPORT } from "../config/index.js";
+import { closeMongo, getDb } from "../infra/mongo.js";
 
-await Game.init(SPORT, GAMES_COLL_NAME, SCRAPER_MODULE)
-await Game.collection.createIndex({
+const games = (await getDb(SPORT)).collection(GAMES_COLL_NAME);
+await games.createIndex({
     "league.id": 1,
     "fixture.date": 1
   });
 
-  await Game.collection.createIndex({
+  await games.createIndex({
     "teams.home.id": 1,
     "fixture.date": 1
   });
 
-  await Game.collection.createIndex({
+  await games.createIndex({
     "teams.away.id": 1,
     "fixture.date": 1
   });
 
-  await Game.collection.createIndex({
+  await games.createIndex({
     "league.country": 1,
     "fixture.date": 1
   });

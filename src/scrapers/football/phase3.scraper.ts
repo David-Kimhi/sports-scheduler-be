@@ -15,7 +15,7 @@ async function runPhase(db: Db, analyticsDb: Db) {
 
     // delete teams from old seasons
     const cleanTeamsWLog = withAsyncLogging(cleanTeams, logger);
-    await cleanTeamsWLog();
+    await cleanTeamsWLog(db);
 
     // run analytics:
     const yesterdayBounds = getYesterdayBounds();

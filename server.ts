@@ -1,15 +1,20 @@
 import "dotenv/config";
 
 import { createApp } from './src/app.js';
-import { API_MODULE, SPORT } from './src/config/index.js';
+import { SPORT } from './src/config/index.js';
 import { config } from './src/infra/config.js';
-import { closeMongo } from './src/infra/mongo.js';
-import { initializeModels } from './src/models/initializer.js';
+import { closeMongo, getDb } from './src/infra/mongo.js';
+import { createRepositories } from './src/repositories/index.js';
+import { createAnalyticsService } from './src/services/analytics.service.js';
+import { createFootballService } from './src/services/football.service.js';
 
 async function startServer() {
-  await initializeModels(SPORT, API_MODULE);
-
-  const app = createApp();
+  // Wire everything once: DB → repositories → services → routes.
+  const repos = await createRepositories(await getDb(SPORT));
+  const app = createApp({
+    football: createFootballService(repos),
+    analytics: createAnalyticsService(repos.searchEvents),
+  });
   const server = app.listen(config.PORT, () => {
     console.log(`Server running on port ${config.PORT}`);
   });

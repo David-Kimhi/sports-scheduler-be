@@ -10,7 +10,6 @@ import { SPORT, FREE_YEARS_FOOTBALL, API_SOURCE_NAME, SCRAPER_MODULE, IS_FREE_PL
 import type { IntegerType } from 'mongodb';
 import { Db } from 'mongodb';
 import { fetchCurrentSeason } from './fetchLeagues.js';
-import { Team } from '../../models/Team.js';
 
 // create a logger
 const logger = createLogger(SCRAPER_MODULE, SPORT);
@@ -86,10 +85,9 @@ export async function fetchAndStoreTeams(db: Db) {
   }
 }
 
-export async function cleanTeams() {
-  await Team.init(SPORT, TEAMS_COLL_NAME, SCRAPER_MODULE);
-
-  const { id, league, season } = Team.teamDocMap;
+export async function cleanTeams(db: Db) {
+  const teamsCol = db.collection(TEAMS_COLL_NAME);
+  const { id, league, season } = { id: 'team.id', league: 'team.league', season: 'team.season' };
 
 
   const pipeline = [
@@ -107,10 +105,10 @@ export async function cleanTeams() {
     }
   ];
   
-  const result = await Team.collection.aggregate(pipeline).toArray();
+  const result = await teamsCol.aggregate(pipeline).toArray();
   const idsToKeep = result.map(doc => doc.keepId);
 
-  await Team.collection.deleteMany({
+  await teamsCol.deleteMany({
     _id: { $nin: idsToKeep }
   })
   

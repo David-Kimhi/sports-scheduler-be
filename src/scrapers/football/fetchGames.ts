@@ -1,7 +1,6 @@
 import { SPORT, FREE_YEARS_FOOTBALL, API_SOURCE_NAME, GAMES_COLL_NAME, SCRAPER_MODULE, IS_FREE_PLAN, FREE_RPM, IS_PRO_PLAN, PRO_RPM, limitLeagues } from '../../config/index.js';
 import { createLogger, FlagsManager, fetchSportData, migrateDateFields, wrapperWrite, writeUpsert, fetchCollection } from '../../services/index.js';
 import { Db } from 'mongodb';
-import { Game } from '../../models/index.js';
 import { fetchCurrentSeason } from './fetchLeagues.js';
 
 // create a logger
@@ -68,7 +67,6 @@ export async function fetchAndStoreFixtures(db: Db) {
   }
 }
 
-export async function migrageGameDateFields(){
-  await Game.init(SPORT, GAMES_COLL_NAME, SCRAPER_MODULE);
-  await migrateDateFields(Game.collection, Game.dateFields);
+export async function migrageGameDateFields(db: Db){
+  await migrateDateFields(db.collection(GAMES_COLL_NAME), ['fixture.date']);
 }

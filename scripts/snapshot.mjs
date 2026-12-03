@@ -31,6 +31,8 @@ const REQUESTS = {
   'games-range-asc':        `/v1/football/games?${RANGE}&direction=asc&limit=50`,
   'games-by-name':          `/v1/football/games?${RANGE}&sort=name&direction=asc&limit=50`,
   'games-word':             `/v1/football/games?${RANGE}&word=arsenal&limit=50`,
+  'games-page-after':       `/v1/football/games?${RANGE}&direction=asc&limit=10&after=2025-08-16T14:00:00.000Z&afterId=1378975`,
+  'search-no-games-flag':   '/v1/football/search?word=man&games=false',
   'search-short':           '/v1/football/search?word=ar',
   'search-word':            '/v1/football/search?word=real&limit=10',
   'search-league-filter':   '/v1/football/search?word=a&league=39&limit=10',

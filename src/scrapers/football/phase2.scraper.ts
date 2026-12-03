@@ -11,7 +11,7 @@ async function runPhase(db: Db) {
 
     // set type of date fields
     const migrageGameDateFieldsWLog = withAsyncLogging(migrageGameDateFields, logger)
-    await migrageGameDateFieldsWLog()
+    await migrageGameDateFieldsWLog(db)
 
     // populate leagues (with list of teams)
     const populateLeagueTeamsWLog = withAsyncLogging(populateLeagueTeams, logger)

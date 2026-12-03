@@ -2,11 +2,19 @@ import cors from 'cors';
 import express, { type Request, type Response } from 'express';
 
 import { LOCAL_PORT_FRONTEND } from './config/index.js';
-import { analyticsRouter, footballRouter } from './routes/index.js';
+import { createAnalyticsRouter } from './api/analytics.router.js';
+import { createFootballRouter } from './api/football.router.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { requestLogger } from './middleware/requestLogger.js';
+import type { AnalyticsService } from './services/analytics.service.js';
+import type { FootballService } from './services/football.service.js';
 
-export function createApp() {
+export interface AppServices {
+  football: FootballService;
+  analytics: AnalyticsService;
+}
+
+export function createApp(services: AppServices) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -29,8 +37,8 @@ export function createApp() {
     res.json({ status: 'ok', time: new Date().toISOString() });
   });
 
-  app.use('/v1/football', footballRouter);
-  app.use('/v1/analytics', analyticsRouter);
+  app.use('/v1/football', createFootballRouter(services.football));
+  app.use('/v1/analytics', createAnalyticsRouter(services.analytics));
 
   app.use(errorHandler);
 
