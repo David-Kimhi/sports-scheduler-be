@@ -1,4 +1,4 @@
-import { SPORT, FREE_YEARS_FOOTBALL, API_SOURCE_NAME, GAMES_COLL_NAME, SCRAPER_MODULE, IS_FREE_PLAN, FREE_RPM, IS_PRO_PLAN, PRO_RPM} from '../../config/index.js';
+import { SPORT, FREE_YEARS_FOOTBALL, API_SOURCE_NAME, GAMES_COLL_NAME, SCRAPER_MODULE, IS_FREE_PLAN, FREE_RPM, IS_PRO_PLAN, PRO_RPM, limitLeagues } from '../../config/index.js';
 import { delayForLimit } from '../../utils/index.js';
 import { createLogger, FlagsManager, fetchSportData, migrateDateFields, wrapperWrite, writeUpsert, fetchCollection } from '../../services/index.js';
 import { Db } from 'mongodb';
@@ -40,7 +40,7 @@ async function handleLeague(league: any, db: Db, year: number) {
 }
 
 export async function fetchAndStoreFixtures(db: Db) {
-  const leagues = await fetchCollection(SPORT, 'leagues')
+  const leagues = limitLeagues(await fetchCollection(SPORT, 'leagues'))
 
 
   if (!leagues) {

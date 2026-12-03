@@ -1,0 +1,65 @@
+# Local development stack. Never touches the production Atlas database:
+# every service gets MONGO_URI pointing at the local `mongo` container, and
+# REQUIRE_LOCAL_DB=1 makes the app refuse to start with any other URI.
+#
+#   docker compose -f docker-compose.dev.yml up -d --build       # mongo + api
+#   ./scripts/seed-local.sh                                      # copy a small slice of prod data (read-only)
+#   docker compose -f docker-compose.dev.yml run --rm scraper    # limited scraper run (SCRAPER_LEAGUES)
+#   node scripts/snapshot.mjs save baseline                      # record API answers
+name: sport-scheduler-dev
+
+x-local-db: &local-db
+  MONGO_URI: mongodb://mongo:27017/?directConnection=true
+  REQUIRE_LOCAL_DB: "1"
+  SPORT: football
+
+services:
+  mongo:
+    image: mongo:7
+    ports:
+      - "127.0.0.1:27018:27017"   # 27018 on the Mac, so it can't clash with another local Mongo
+    volumes:
+      - mongo_dev:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    image: sports-scheduler-be-api:dev
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    environment:
+      <<: *local-db
+    ports:
+      - "127.0.0.1:3000:3000"
+    init: true
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  scraper:
+    # Same image as the api, like in production. Only started on demand:
+    #   docker compose -f docker-compose.dev.yml run --rm scraper
+    image: sports-scheduler-be-api:dev
+    command: ["node", "dist/scrape.js"]
+    env_file:
+      - ./.env            # only for APIFOOTBALL_API_KEY / API_PLAN; the DB settings below win
+    environment:
+      <<: *local-db
+      SCRAPER_LEAGUES: ${SCRAPER_LEAGUES:-39,140}   # Premier League, La Liga
+    volumes:
+      - scraper_data:/app/dist/data   # step flags survive between runs
+      - scraper_logs:/app/dist/logs
+    init: true
+    profiles: ["scraper"]
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo_dev: {}
+  scraper_data: {}
+  scraper_logs: {}

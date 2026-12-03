@@ -16,3 +16,6 @@ data/flags.json
 
 # Private server runbook
 SAFE_UPDATE.md
+
+# Local API answer snapshots (scripts/snapshot.mjs)
+snapshots/

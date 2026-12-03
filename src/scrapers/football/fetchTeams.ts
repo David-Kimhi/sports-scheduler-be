@@ -6,7 +6,7 @@ import {
   , createLogger
   , FlagsManager 
 } from '../../services/index.js';
-import { SPORT, FREE_YEARS_FOOTBALL, API_SOURCE_NAME, SCRAPER_MODULE, IS_FREE_PLAN, IS_PRO_PLAN, FREE_RPM, PRO_RPM, TEAMS_COLL_NAME} from '../../config/index.js';
+import { SPORT, FREE_YEARS_FOOTBALL, API_SOURCE_NAME, SCRAPER_MODULE, IS_FREE_PLAN, IS_PRO_PLAN, FREE_RPM, PRO_RPM, TEAMS_COLL_NAME, limitLeagues } from '../../config/index.js';
 import { delayForLimit } from '../../utils/index.js';
 import type { IntegerType } from 'mongodb';
 import { Db } from 'mongodb';
@@ -57,7 +57,7 @@ async function handleLeague(league: any, db: Db, year: number) {
 }
 
 export async function fetchAndStoreTeams(db: Db) {
-  const leagues = await fetchCollection(SPORT, 'leagues')
+  const leagues = limitLeagues(await fetchCollection(SPORT, 'leagues'))
 
 
   if (!leagues) {
