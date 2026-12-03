@@ -1,11 +1,8 @@
-import runPhase2 from './src/scrapers/football/phase2.scraper.js';
-import runPhase1 from './src/scrapers/football/phase1.scraper.js';
-import runPhase3 from './src/scrapers/football/phase3.scraper.js';
 import { ANALYTICS_DB, SCRAPER_LEAGUES, SPORT } from './src/config/index.js';
 import { config } from './src/infra/config.js';
 import { getDb, closeMongo } from './src/infra/mongo.js';
 import { QuotaExceededError } from './src/infra/sportsApi.js';
-import { FlagsManager } from './src/services/flags.service.js';
+import { runScrape } from './src/ingest/run.js';
 
 // Local runs must be limited, so a dev run can't burn the daily API quota.
 if (config.REQUIRE_LOCAL_DB && !SCRAPER_LEAGUES) {
@@ -19,13 +16,12 @@ try {
   const db = await getDb(SPORT);
   const analyticsDb = await getDb(ANALYTICS_DB);
 
-  await runPhase1(db);
-  await runPhase2(db);
-  await runPhase3(db, analyticsDb);
-
-  if (FlagsManager.failures > 0) {
-    console.error(`[scraper] finished with ${FlagsManager.failures} failed step(s); they will be retried next run`);
+  const failures = await runScrape(db, analyticsDb);
+  if (failures > 0) {
+    console.error(`[scraper] finished with ${failures} failed step(s); they will be retried next run`);
     process.exitCode = 1;
+  } else {
+    console.log('[scraper] finished');
   }
 } catch (err: any) {
   if (err instanceof QuotaExceededError) {

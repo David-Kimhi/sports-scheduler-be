@@ -93,7 +93,6 @@ services:
     logging: *logging
     volumes:
       - ./logs:/app/dist/logs                # same as /root/sports-scheduler-be/logs
-      - ./data/flags.json:/app/dist/data/flags.json
     # don't restart a batch job forever:
     restart: "no"
 

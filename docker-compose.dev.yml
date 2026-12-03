@@ -51,7 +51,6 @@ services:
       <<: *local-db
       SCRAPER_LEAGUES: ${SCRAPER_LEAGUES:-39,140}   # Premier League, La Liga
     volumes:
-      - scraper_data:/app/dist/data   # step flags survive between runs
       - scraper_logs:/app/dist/logs
     init: true
     profiles: ["scraper"]
@@ -61,5 +60,4 @@ services:
 
 volumes:
   mongo_dev: {}
-  scraper_data: {}
   scraper_logs: {}
