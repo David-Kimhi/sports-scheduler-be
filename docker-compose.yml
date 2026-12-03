@@ -39,7 +39,6 @@ services:
       args:
         BACKEND_BASE: "https://sport-scheduler.com/api"
         FOOTBALL_ENDPOINT: "/football"
-        # SKIP_ASSET_DOWNLOAD is passed only during first deploy via CLI
     environment:
       DOMAIN: sport-scheduler.com
       VITE_API_BASE: /api
@@ -49,7 +48,9 @@ services:
     volumes:
       - caddy_data:/data
       - caddy_config:/config
-      - ../sports-scheduler-web/Caddyfile:/etc/custom/Caddyfile:ro   
+      - ../sports-scheduler-web/Caddyfile:/etc/custom/Caddyfile:ro
+      # Logos are served from this folder (not bundled into the image).
+      - ../sports-scheduler-web/src/assets/logos:/srv/logos:ro
     command: ["caddy", "run", "--config", "/etc/custom/Caddyfile", "--adapter", "caddyfile"]
     
     depends_on:
