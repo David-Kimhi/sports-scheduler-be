@@ -4,7 +4,9 @@
 #   1 typecheck  2 build image  3 fresh local data  4 start API (320MB limit)
 #   5 snapshot compare + load test + memory  6 limited scraper run (640MB limit)
 #
-#   ./scripts/predeploy-check.sh [image-tag]     (default sports-scheduler-be-api:candidate)
+#   ./scripts/predeploy-check.sh [image]   default: build sports-scheduler-be-api:candidate
+#   An image from ghcr.io (the one CI built, e.g. ...:sha-<commit>) is pulled, not built,
+#   so the check tests the exact bytes that will be deployed.
 # Exit code 0 = safe to deploy. Costs ~6 sports-API calls (limited scraper run).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -28,8 +30,13 @@ step() { echo "[$1/6] $2"; }
 step 1 "typecheck"
 npx tsc --noEmit -p . >"$LOG" 2>&1 || fail "typescript errors"
 
-step 2 "build $IMAGE for linux/amd64"
-docker buildx build --platform linux/amd64 -f Dockerfile.server -t "$IMAGE" --load . >"$LOG" 2>&1 || fail "image build"
+if [[ "$IMAGE" == ghcr.io/* ]]; then
+  step 2 "pull $IMAGE (built by CI)"
+  docker pull -q --platform linux/amd64 "$IMAGE" >"$LOG" 2>&1 || fail "image pull"
+else
+  step 2 "build $IMAGE for linux/amd64"
+  docker buildx build --platform linux/amd64 -f Dockerfile.server -t "$IMAGE" --load . >"$LOG" 2>&1 || fail "image build"
+fi
 echo "      image size: $(docker image inspect -f '{{.Size}}' "$IMAGE" | awk '{printf "%.0f MB", $1/1e6}')"
 
 step 3 "fresh local data"

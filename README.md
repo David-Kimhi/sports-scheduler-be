@@ -31,13 +31,25 @@ node scripts/snapshot.mjs compare baseline                  # after a change: wh
 - `SCRAPER_LEAGUES=39,140` limits the scraper to those leagues to save API quota; a local run without it refuses to start.
 - Website: in `../sports-scheduler-web` run `npx vite` (its `.env.development` points at `http://localhost:3000/v1`).
 
-## Before every deploy
+## Deploy
+
+Push to `main`. GitHub Actions typechecks and builds the image for each repo
+(`ghcr.io/david-kimhi/sports-scheduler-api` / `-web`, tagged `sha-<commit>` and
+`latest`). The VPS never builds; it only pulls. Then, with the local dev stack up
+(`docker compose -f docker-compose.dev.yml up -d`):
 
 ```bash
-./scripts/predeploy-check.sh
+./scripts/deploy.sh          # or: api | web
 ```
 
-Builds the exact production image (linux/amd64) and tests it locally with the
-production memory limits: typecheck, API answers vs `snapshots/baseline`, a
-600-request load test with peak memory, and a limited scraper run. Only deploy
-on `PASS`.
+1. Waits for the CI build of `main` in both repos.
+2. Runs `scripts/predeploy-check.sh` on that exact image: production memory limits,
+   API answers vs `snapshots/baseline`, a 600-request load test with peak memory,
+   a limited scraper run (and the website check in `../sports-scheduler-web`).
+3. On the server: refuses if under 500 MB is free, pulls both checkouts and the
+   image, keeps the running image as `:rollback`, restarts the service and waits for
+   its health check; if it fails, it puts the previous image back.
+4. Runs `scripts/smoke-prod.sh` against the live site.
+
+Manual rollback: `docker tag ghcr.io/david-kimhi/sports-scheduler-api:rollback
+ghcr.io/david-kimhi/sports-scheduler-api:latest && docker compose up -d --no-deps api`.

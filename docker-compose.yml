@@ -9,11 +9,9 @@ x-logging: &logging
 
 services:
   api:
-    # Images are built off-server (locally / CI) and loaded on the VPS; never build on the VPS.
-    image: sports-scheduler-be-api:latest
-    build:
-      context: .
-      dockerfile: Dockerfile.server
+    # Built by GitHub Actions (.github/workflows/build.yml); the VPS only pulls.
+    # No `build:` here on purpose: the server must never build images.
+    image: ghcr.io/david-kimhi/sports-scheduler-api:latest
     env_file:
       - ./.env
     environment:
@@ -32,13 +30,8 @@ services:
       start_period: 25s
 
   web:
-    image: sports-scheduler-be-web:latest
-    build:
-      context: ../sports-scheduler-web
-      dockerfile: Dockerfile
-      args:
-        BACKEND_BASE: "https://sport-scheduler.com/api"
-        FOOTBALL_ENDPOINT: "/football"
+    # Built by GitHub Actions in the sports-scheduler-web repo.
+    image: ghcr.io/david-kimhi/sports-scheduler-web:latest
     environment:
       DOMAIN: sport-scheduler.com
       VITE_API_BASE: /api
@@ -52,7 +45,6 @@ services:
       # Logos are served from this folder (not bundled into the image).
       - ../sports-scheduler-web/src/assets/logos:/srv/logos:ro
     command: ["caddy", "run", "--config", "/etc/custom/Caddyfile", "--adapter", "caddyfile"]
-    
     depends_on:
       - api
     restart: unless-stopped
@@ -84,7 +76,7 @@ services:
 
   scraper:
     # Same image as the api; only the entrypoint differs.
-    image: sports-scheduler-be-api:latest
+    image: ghcr.io/david-kimhi/sports-scheduler-api:latest
     command: ["node", "dist/scrape.js"]
     env_file:
       - ./.env
