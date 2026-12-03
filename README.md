@@ -30,3 +30,14 @@ node scripts/snapshot.mjs compare baseline                  # after a change: wh
 - `REQUIRE_LOCAL_DB=1` (set in the dev compose) makes the app refuse to start unless `MONGO_URI` is a local Mongo.
 - `SCRAPER_LEAGUES=39,140` limits the scraper to those leagues to save API quota; a local run without it refuses to start.
 - Website: in `../sports-scheduler-web` run `npx vite` (its `.env.development` points at `http://localhost:3000/v1`).
+
+## Before every deploy
+
+```bash
+./scripts/predeploy-check.sh
+```
+
+Builds the exact production image (linux/amd64) and tests it locally with the
+production memory limits: typecheck, API answers vs `snapshots/baseline`, a
+600-request load test with peak memory, and a limited scraper run. Only deploy
+on `PASS`.

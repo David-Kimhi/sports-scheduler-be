@@ -1,3 +1,12 @@
+# Memory budget on the 3.7 GB VPS (shared with portfoliochat): every service gets a
+# hard limit, and Node's heap is capped below it, so a leak or spike restarts that
+# one container instead of the kernel killing a random process on the server.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   api:
     # Images are built off-server (locally / CI) and loaded on the VPS; never build on the VPS.
@@ -7,10 +16,14 @@ services:
       dockerfile: Dockerfile.server
     env_file:
       - ./.env
+    environment:
+      NODE_OPTIONS: --max-old-space-size=192
     expose:
       - "3000"
     restart: unless-stopped
     init: true
+    mem_limit: 320m
+    logging: *logging
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:3000/health || wget -qO- http://localhost:3000/health >/dev/null || (nc -z localhost 3000)"]
       interval: 30s
@@ -43,6 +56,8 @@ services:
       - api
     restart: unless-stopped
     init: true
+    mem_limit: 160m
+    logging: *logging
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:2019/config/ >/dev/null"]
       interval: 30s
@@ -55,6 +70,8 @@ services:
 
   web-jobs:
     image: node:20-alpine
+    mem_limit: 384m
+    logging: *logging
     working_dir: /web
     volumes:
       - ../sports-scheduler-web:/web
@@ -70,6 +87,10 @@ services:
     command: ["node", "dist/scrape.js"]
     env_file:
       - ./.env
+    environment:
+      NODE_OPTIONS: --max-old-space-size=448
+    mem_limit: 640m
+    logging: *logging
     volumes:
       - ./logs:/app/dist/logs                # same as /root/sports-scheduler-be/logs
       - ./data/flags.json:/app/dist/data/flags.json
