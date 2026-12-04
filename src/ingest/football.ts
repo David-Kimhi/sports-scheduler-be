@@ -29,7 +29,10 @@ export const fixturesStep: PerLeagueStep = {
   name: 'fixtures',
   endpoint: 'fixtures',
   collection: GAMES_COLL_NAME,
-  upsertKey: 'fixture.id,league.season,league.id',
+  // fixture.id alone: it is the collection's unique index, and api-sports sometimes
+  // moves a game to another league/season (e.g. Friendlies -> a cup). Matching on
+  // league+season too tried to insert a second copy and failed with E11000.
+  upsertKey: 'fixture.id',
   toDocs: (rows) => rows.map((r) => ({ ...r, fixture: { ...r.fixture, date: new Date(r.fixture.date) } })),
 };
 

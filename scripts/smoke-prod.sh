@@ -41,7 +41,7 @@ ssh -o BatchMode=yes "$HOST" '
   docker ps --format "{{.Names}} {{.Status}}" | grep -E "sports|portfolio" | sed "s/^/     /"
   echo "     memory: $(free -m | awk "/Mem:/{print \$7\" MB available of \"\$2}")"
   docker stats --no-stream --format "     {{.Name}} {{.MemUsage}}" | grep sports
-  bad=$(docker ps --filter "name=sports" --format "{{.Names}} {{.Status}}" | grep -v "(healthy)" || true)
+  bad=$(docker ps --filter "name=sports" --format "{{.Names}} {{.Status}}" | grep -v -- "-run-" | grep -v "(healthy)" || true)  # one-off scraper runs have no healthcheck
   [ -z "$bad" ] || { echo "FAIL unhealthy: $bad"; exit 1; }
 ' || bad=1
 
