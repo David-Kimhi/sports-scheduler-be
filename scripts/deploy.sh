@@ -5,6 +5,7 @@
 #   3 on the server: refuse if memory is short, update the checkouts (compose file,
 #     Caddyfile, logos), pull the image, keep the running one as :rollback,
 #     restart the service and wait for its health check; roll back if it fails
+#   (web) download missing logos and mirror the logo folder to the server
 #   4 smoke-test the live site, then drop unused images
 #
 #   ./scripts/deploy.sh [api|web|all]      (default all; api also covers the scraper)
@@ -102,6 +103,17 @@ for item in "$@"; do
   fi
 done
 REMOTE
+
+# Logos live in a folder mounted into the web container (no rebuild needed):
+# fetch the ones missing locally, then mirror the folder to the server.
+if want web; then
+  LOGOS="$WEB_REPO/src/assets/logos"
+  (cd "$WEB_REPO" && VITE_API_BASE=https://sport-scheduler.com/api npm run -s download:assets) | sed 's/^/      logos: /'
+  # guard: never mirror an empty/partial folder over the server's logos
+  [[ "$(ls "$LOGOS/team" | wc -l)" -gt 10000 ]] || { echo "FAIL: local logo folder looks incomplete; not syncing" >&2; exit 1; }
+  rsync -a --delete-after --exclude '*.tmp' "$LOGOS/" "$HOST:/root/sports-scheduler-web/src/assets/logos/"
+  echo "      logos: synced to the server"
+fi
 
 # ── 4. Live checks ───────────────────────────────────────────────────────────
 echo "[4/4] smoke test"
